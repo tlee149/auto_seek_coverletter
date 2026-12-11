@@ -25,7 +25,8 @@ for(pkg in c(
   "stringr",
   "jsonlite",
   "ellmer",
-  "rmarkdown"
+  "rmarkdown",
+  "tinytex"
 )){
   # If package is not installed, install it
   if(!pkg %in% installed.packages()){
@@ -37,6 +38,9 @@ for(pkg in c(
     library(pkg, character.only = T)
   }
 }
+
+install.packages("tinytex")
+tinytex::install_tinytex()
 
 # Set Working Directory ---------------------------------------------------
 # setwd("~") # Home directory
@@ -474,7 +478,7 @@ mainfont: \"Times New Roman\"
   
   # 5. Render the temporary .Rmd file into the target PDF
   # `quiet = TRUE` suppresses standard Pandoc/LaTeX console output during rendering.
-  render(
+  rmarkdown::render(
     input = temp_rmd,
     output_file = paste0(gsub("https://au.seek.com/job/", "", results_seek_scrape$url[i]), ".pdf"), # use Seek job ID as file name
     output_dir = dir_path,
