@@ -71,16 +71,16 @@ smart_readline = function(prompt = ""){
 # Scrape data from Seek job advertisement
 scrape_seek_job <- function(url) {
   # 1. Request the page using a standard browser User-Agent
-  res <- GET(
+  res <- httr::GET(
     url,
-    add_headers(
+    httr::add_headers(
       `User-Agent` = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
       `Accept-Language` = "en-AU,en;q=0.9"
     )
   )
   
-  stop_for_status(res)
-  page <- read_html(content(res, as = "text", encoding = "UTF-8"))
+  httr::stop_for_status(res)
+  page <- read_html(httr::content(res, as = "text", encoding = "UTF-8"))
   
   # 2. Extract Job Title, Employer, and Job Description via DOM attributes
   job_title <- page |>
@@ -100,7 +100,7 @@ scrape_seek_job <- function(url) {
     html_elements("span") |>
     html_text2() |>
     stringr::str_subset("^Posted\\s+") |>
-    first()
+    dplyr::first()
   
   days_ago <- dplyr::case_when(
     is.na(posted_text) ~ NA_real_,
@@ -268,6 +268,9 @@ renviron_path <- file.path(Sys.getenv("HOME"), ".Renviron")
 # Append GEMINI_API_KEY=<value> (do not wrap in braces unless literal braces are intended)
 cat(sprintf("GEMINI_API_KEY=%s\n", uda_gemini_api_key), file = renviron_path, append = TRUE)
 
+# # Read the R environment found in 'renviron_path'
+readRenviron(renviron_path)
+
 
 
 # Define your preferred models hierarchy (from most preferred to least)
@@ -350,7 +353,7 @@ results_seek_scrape =
 
 # Create Cover Letter Content ---------------------------------------- ----
 # Pre-Processing ----------------------------------------------------------
-# All models available to your API key or endpoint:
+# Get all models available to your API key or endpoint:
 available_models =
   sub(
     "^models/",
