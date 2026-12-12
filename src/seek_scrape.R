@@ -409,7 +409,7 @@ fallback_list <- setdiff(fallback_list, excluded_clean)
 
 # Processing --------------------------------------------------------------
 # Create folder in export
-folder_name <- format(Sys.time(), "%Y%H%m%S")
+folder_name <- format(Sys.time(), "%Y%m%d%H%M%S")
 dir_path <- file.path(getwd(), "export", folder_name)
 dir.create(dir_path, recursive = TRUE, showWarnings = FALSE)
 
