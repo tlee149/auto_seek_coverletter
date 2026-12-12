@@ -415,54 +415,56 @@ dir.create(dir_path, recursive = TRUE, showWarnings = FALSE)
 
 # Create Cover Letters
 for(i in 1:nrow(results_seek_scrape)){
-  # Load your job description text
-  job_ad <- paste0(
-    results_seek_scrape$job_title[i], " at ", results_seek_scrape$employer[i], ": ",
-    results_seek_scrape$job_description[i]
-  )
-  
-  # Generate Cover Letter
-  response <- run_with_fallback(
-    prompt = job_ad,
-    # attachments
-    pdfs = list(
-      pdf_ellmer_cv,
-      pdf_ellmer_coverletter
-    ),
-    sys_prompt = sys_instructions,
-    models = fallback_list
-  )
-  
-  # View cover letter
-  # response %>% cat
-  
-  # 1. Normalize line endings and split the text into individual lines
-  # Convert Windows/CRLF ("\r\n") line breaks to standard Unix ("\n") first,
-  # coerce `response` to a single string, and split into a character vector of lines.
-  raw_text <- gsub("\r\n", "\n", paste(as.character(response), collapse = "\n"), fixed = TRUE)
-  lines <- unlist(strsplit(raw_text, "\n", fixed = TRUE))
-  
-  # 2. Insert a LaTeX vertical spacer after line 1 and after the 4th-last line
-  # Using `\vspace{\baselineskip}` forces visible vertical spacing in the PDF
-  # rather than relying on an empty line alone.
-  spacer <- "\n\\vspace{\\baselineskip}\n"
-  n <- length(lines)
-  
-  # Require at least 4 lines so that `n - 3` is at least index 1
-  if (n >= 4) {
-    # Insert after the 4th-last line first so later insertion at index 1
-    # does not shift the target position
-    lines <- append(lines, spacer, after = n - 3)
-    # Insert after the 1st line
-    lines <- append(lines, spacer, after = 1)
-  }
-  
-  # Reassemble the modified lines back into a single string
-  text_content <- paste(lines, collapse = "\n")
-  
-  # 3. Define the R Markdown YAML header for PDF output via XeLaTeX
-  # Sets 12pt font size and specifies Times New Roman as the main font.
-  yaml_header <- "---
+  # Only process jobs that are still active
+  if(!is.na(results_seek_scrape$job_title[i])){
+    # Load your job description text
+    job_ad <- paste0(
+      results_seek_scrape$job_title[i], " at ", results_seek_scrape$employer[i], ": ",
+      results_seek_scrape$job_description[i]
+    )
+    
+    # Generate Cover Letter
+    response <- run_with_fallback(
+      prompt = job_ad,
+      # attachments
+      pdfs = list(
+        pdf_ellmer_cv,
+        pdf_ellmer_coverletter
+      ),
+      sys_prompt = sys_instructions,
+      models = fallback_list
+    )
+    
+    # View cover letter
+    # response %>% cat
+    
+    # 1. Normalize line endings and split the text into individual lines
+    # Convert Windows/CRLF ("\r\n") line breaks to standard Unix ("\n") first,
+    # coerce `response` to a single string, and split into a character vector of lines.
+    raw_text <- gsub("\r\n", "\n", paste(as.character(response), collapse = "\n"), fixed = TRUE)
+    lines <- unlist(strsplit(raw_text, "\n", fixed = TRUE))
+    
+    # 2. Insert a LaTeX vertical spacer after line 1 and after the 4th-last line
+    # Using `\vspace{\baselineskip}` forces visible vertical spacing in the PDF
+    # rather than relying on an empty line alone.
+    spacer <- "\n\\vspace{\\baselineskip}\n"
+    n <- length(lines)
+    
+    # Require at least 4 lines so that `n - 3` is at least index 1
+    if (n >= 4) {
+      # Insert after the 4th-last line first so later insertion at index 1
+      # does not shift the target position
+      lines <- append(lines, spacer, after = n - 3)
+      # Insert after the 1st line
+      lines <- append(lines, spacer, after = 1)
+    }
+    
+    # Reassemble the modified lines back into a single string
+    text_content <- paste(lines, collapse = "\n")
+    
+    # 3. Define the R Markdown YAML header for PDF output via XeLaTeX
+    # Sets 12pt font size and specifies Times New Roman as the main font.
+    yaml_header <- "---
 output:
   pdf_document:
     latex_engine: xelatex
@@ -471,17 +473,18 @@ mainfont: \"Times New Roman\"
 ---
 
 "
-  
-  # 4. Write the combined YAML header and body text to a temporary .Rmd file
-  temp_rmd <- tempfile(fileext = ".Rmd")
-  writeLines(paste0(yaml_header, text_content), con = temp_rmd)
-  
-  # 5. Render the temporary .Rmd file into the target PDF
-  # `quiet = TRUE` suppresses standard Pandoc/LaTeX console output during rendering.
-  rmarkdown::render(
-    input = temp_rmd,
-    output_file = paste0(gsub("https://au.seek.com/job/", "", results_seek_scrape$url[i]), ".pdf"), # use Seek job ID as file name
-    output_dir = dir_path,
-    quiet = TRUE
-  )
+    
+    # 4. Write the combined YAML header and body text to a temporary .Rmd file
+    temp_rmd <- tempfile(fileext = ".Rmd")
+    writeLines(paste0(yaml_header, text_content), con = temp_rmd)
+    
+    # 5. Render the temporary .Rmd file into the target PDF
+    # `quiet = TRUE` suppresses standard Pandoc/LaTeX console output during rendering.
+    rmarkdown::render(
+      input = temp_rmd,
+      output_file = paste0(gsub("https://au.seek.com/job/", "", results_seek_scrape$url[i]), ".pdf"), # use Seek job ID as file name
+      output_dir = dir_path,
+      quiet = TRUE
+    )
+  }
 }
