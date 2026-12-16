@@ -39,7 +39,6 @@ for(pkg in c(
   }
 }
 
-install.packages("tinytex")
 tinytex::install_tinytex()
 
 # Set Working Directory ---------------------------------------------------
@@ -349,6 +348,13 @@ for(i in 1:length(seek_urls)){
     results_seek_scrape,
     scrape_seek_job(seek_urls[i])
   )
+  
+  # If there is only one URL or the i-th iteration is the last one, don't sleep
+  if(length(seek_urls) == 1 | i == length(seek_urls)){
+  } else {
+    # Sleep for a random number between 10 and 15
+    Sys.sleep(runif(1, min = 10, max = 15))
+  }
 }
 
 # Reorder jobs from oldest to most recent. Prioritises older job postings first so that the preferred models are used for those first
